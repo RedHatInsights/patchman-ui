@@ -344,21 +344,24 @@ export const encodeParams = (parameters: URLParams, shouldTranslateKeys: boolean
     shouldTranslateKeys: boolean,
   ): Record<string, string> => {
     let result = {};
-    filter &&
-      Object.entries(filter).forEach(([key, value]) => {
-        value = getFilterValue(key, value, shouldTranslateKeys);
-        const operator =
-          ([] as FilterValue2).concat(value).length > 1 || multiValueFilters.includes(key)
-            ? 'in:'
-            : '';
-        const serializedValue = Array.isArray(value)
-          ? value.map(getFilterStringFromApi).join(',')
-          : getFilterStringFromApi(value);
-        result = {
-          ...result,
-          [`filter[${key}]`]: `${operator}${serializedValue}`,
-        };
-      });
+    if (!filter) {
+      return result;
+    }
+
+    Object.entries(filter).forEach(([key, value]) => {
+      value = getFilterValue(key, value, shouldTranslateKeys);
+      const operator =
+        ([] as FilterValue2).concat(value).length > 1 || multiValueFilters.includes(key)
+          ? 'in:'
+          : '';
+      const serializedValue = Array.isArray(value)
+        ? value.map(getFilterStringFromApi).join(',')
+        : getFilterStringFromApi(value);
+      result = {
+        ...result,
+        [`filter[${key}]`]: `${operator}${serializedValue}`,
+      };
+    });
     return result;
   };
 
