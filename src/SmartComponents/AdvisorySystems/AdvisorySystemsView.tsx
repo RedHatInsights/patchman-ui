@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Spinner } from '@patternfly/react-core';
 import AsyncComponent from '@redhat-cloud-services/frontend-components/AsyncComponent';
 import type { SystemsViewProps } from '../../SystemsView';
 import { createApiCall } from '../../Utilities/api/api';
 import { fromSystemsViewParams } from '../../Utilities/Helpers';
 import columns from './columns';
+import { buildAdvisorySystemsExportConfig } from './exportConfig';
 import filters from './filters';
 import type { AdvisoryFilterParams, AdvisorySystem, ListAdvisorySystemsReturnType } from './types';
 import useAdvisorySystemsRemediation from './useAdvisorySystemsRemediation';
@@ -18,6 +19,10 @@ interface AdvisorySystemsProps {
 const AdvisorySystems = ({ advisoryName }: AdvisorySystemsProps) => {
   const { remediationWizard, bulkActions, rowActions } =
     useAdvisorySystemsRemediation(advisoryName);
+  const exportConfig = useMemo(
+    () => buildAdvisorySystemsExportConfig(advisoryName),
+    [advisoryName],
+  );
 
   const fetchAdvisorySystems: AdvisorySystemsViewProps['fetchData'] = async (params) => {
     const response = (await createApiCall(
@@ -49,6 +54,7 @@ const AdvisorySystems = ({ advisoryName }: AdvisorySystemsProps) => {
         filters={filters}
         bulkActions={bulkActions}
         rowActions={rowActions}
+        exportConfig={exportConfig}
       />
     </>
   );

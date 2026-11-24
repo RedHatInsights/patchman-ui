@@ -7,6 +7,9 @@ import AdvisorySystems from './AdvisorySystemsView.tsx';
 
 const mockAddNotification = jest.fn();
 const mockWizardProps = {};
+const mockExportAdvisorySystemsCSV = jest.fn(() => Promise.resolve('csv-data'));
+const mockExportAdvisorySystemsJSON = jest.fn(() => Promise.resolve('{"id":"system-1"}'));
+const mockDownloadFile = jest.fn();
 
 jest.mock('@scalprum/core', () => ({
   ...jest.requireActual('@scalprum/core'),
@@ -25,6 +28,11 @@ jest.mock('../Remediation/RemediationWizard', () => ({
   },
 }));
 
+jest.mock('@redhat-cloud-services/frontend-components-utilities/helpers', () => ({
+  ...jest.requireActual('@redhat-cloud-services/frontend-components-utilities/helpers'),
+  downloadFile: (...args) => mockDownloadFile(...args),
+}));
+
 jest.mock('../../Utilities/api/api', () => ({
   ...jest.requireActual('../../Utilities/api/api'),
   fetchApplicableSystemAdvisoriesApi: jest.fn(() =>
@@ -33,11 +41,13 @@ jest.mock('../../Utilities/api/api', () => ({
       meta: { total_items: 1 },
     }),
   ),
+  exportAdvisorySystemsCSV: (...args) => mockExportAdvisorySystemsCSV(...args),
+  exportAdvisorySystemsJSON: (...args) => mockExportAdvisorySystemsJSON(...args),
 }));
 
 jest.mock('@redhat-cloud-services/frontend-components/AsyncComponent', () => ({
   __esModule: true,
-  default: ({ bulkActions, rowActions }) => {
+  default: ({ bulkActions, rowActions, exportConfig }) => {
     const action = bulkActions?.[0];
     const rowAction = rowActions?.[0];
     const helpers = {
@@ -46,6 +56,23 @@ jest.mock('@redhat-cloud-services/frontend-components/AsyncComponent', () => ({
     };
     const applicableSystem = { id: 'system-applicable', attributes: { status: 'Applicable' } };
     const installableSystem = { id: 'system-installable', attributes: { status: 'Installable' } };
+    const exportState = {
+      filters: {
+        hostname_or_id: 'edge',
+        operating_system: ['RHEL8.2'],
+        tags: ['insights/env=prod'],
+        status: ['Installable'],
+      },
+      columns: [],
+      sortBy: 'display_name',
+      direction: 'desc',
+      selectedItems: [],
+      total: 2,
+    };
+    const isExportDisabled = (state) =>
+      typeof exportConfig?.isDisabled === 'function'
+        ? exportConfig.isDisabled(state)
+        : exportConfig?.isDisabled;
 
     return (
       <div>
@@ -66,6 +93,16 @@ jest.mock('@redhat-cloud-services/frontend-components/AsyncComponent', () => ({
         <button type='button' onClick={() => rowAction?.onAction([installableSystem], helpers)}>
           Apply all applicable advisories
         </button>
+        <span data-testid='export-disabled-empty'>
+          {String(isExportDisabled({ ...exportState, total: 0 }))}
+        </span>
+        <span data-testid='export-disabled-rows'>{String(isExportDisabled(exportState))}</span>
+        <button type='button' onClick={() => exportConfig?.onExport?.('csv', exportState)}>
+          Export CSV
+        </button>
+        <button type='button' onClick={() => exportConfig?.onExport?.('json', exportState)}>
+          Export JSON
+        </button>
       </div>
     );
   },
@@ -76,6 +113,9 @@ describe('AdvisorySystems SystemsView remediation', () => {
 
   beforeEach(() => {
     mockAddNotification.mockClear();
+    mockExportAdvisorySystemsCSV.mockClear();
+    mockExportAdvisorySystemsJSON.mockClear();
+    mockDownloadFile.mockClear();
     mockWizardProps.current = undefined;
     preloadModule.mockClear();
   });
@@ -153,5 +193,48 @@ describe('AdvisorySystems SystemsView remediation', () => {
     });
 
     expect(mockAddNotification).toHaveBeenCalledWith(notification);
+  });
+
+  it('disables export when no systems match and downloads the filtered set', async () => {
+    render(<AdvisorySystems advisoryName='RHSA-2020:2755' />);
+
+    expect(screen.getByTestId('export-disabled-empty')).toHaveTextContent('true');
+    expect(screen.getByTestId('export-disabled-rows')).toHaveTextContent('false');
+
+    await user.click(screen.getByRole('button', { name: 'Export CSV' }));
+
+    expect(mockExportAdvisorySystemsCSV).toHaveBeenCalledWith(
+      {
+        search: 'edge',
+        selectedTags: ['tags=insights%2Fenv%3Dprod'],
+        filter: {
+          os: 'RHEL 8.2',
+          status: ['Installable'],
+        },
+        sort: '-display_name',
+      },
+      'RHSA-2020:2755',
+    );
+    expect(mockDownloadFile).toHaveBeenCalledWith(
+      'csv-data',
+      expect.stringMatching(/^RHSA-2020:2755-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-utc$/),
+      'csv',
+    );
+    expect(mockAddNotification).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Export JSON' }));
+
+    expect(mockExportAdvisorySystemsJSON).toHaveBeenCalledWith(
+      expect.objectContaining({
+        search: 'edge',
+        sort: '-display_name',
+      }),
+      'RHSA-2020:2755',
+    );
+    expect(mockDownloadFile).toHaveBeenCalledWith(
+      '{"id":"system-1"}',
+      expect.stringMatching(/^RHSA-2020:2755-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-utc$/),
+      'json',
+    );
   });
 });
