@@ -9,8 +9,28 @@ import {
 } from '@redhat-cloud-services/host-inventory-client';
 import { QueryClient } from '@tanstack/react-query';
 import React$1 from 'react';
+import { ReactNode } from 'react';
 
+export type Resolve<T> = T extends Function
+  ? T
+  : {
+      [K in keyof T]: T[K];
+    };
 export type SortDirection = ISortBy['direction'];
+/**
+ * Service a column or filter belongs to. Shared vocabulary: columns use it to
+ * attribute a cell to its backend, filters to head their group in the
+ * attribute dropdown.
+ */
+export type ConsumerAppName =
+  | 'advisor'
+  | 'compliance'
+  | 'inventory'
+  | 'malware'
+  | 'content'
+  | 'remediations'
+  | 'vulnerability'
+  | 'tag';
 export type LastSeenCustomRange = {
   start?: string;
   end?: string;
@@ -35,19 +55,6 @@ export type SystemsViewQueryData<TItem extends SystemsViewItem> = {
 export type SystemsViewFetchData<TItem extends SystemsViewItem, TFilterParams = unknown> = (
   params: SystemsViewFetchParams<TFilterParams>,
 ) => Promise<SystemsViewQueryData<TItem>>;
-export type Resolve<T> = T extends Function
-  ? T
-  : {
-      [K in keyof T]: T[K];
-    };
-export type ConsumerAppName =
-  | 'advisor'
-  | 'compliance'
-  | 'inventory'
-  | 'malware'
-  | 'content'
-  | 'remediations'
-  | 'vulnerability';
 /**
  * Shared column identity independent of any backend.
  */
@@ -82,8 +89,65 @@ export type Column<TItem = unknown> = Resolve<
     minWidth?: string;
     appName: ConsumerAppName;
     isPermissionLocked?: boolean;
+    /** Tag columns can be removed from the configured list. Service columns cannot. */
+    isRemovable?: boolean;
+    /**
+     * Table header when it should differ from `title`.
+     * Tag columns keep `namespace/key` in Manage columns and show the key here.
+     */
+    tableHeader?: React$1.ReactNode;
   }
 >;
+export type ExportFormat = 'csv' | 'json';
+/**
+ * Snapshot of the table state at export time. Passed to `onExport` so the
+ * consumer — not the table — decides the export scope (filtered vs. all
+ * systems, selection-only, …).
+ */
+export interface SystemsViewExportState<TItem extends SystemsViewItem> {
+  /** Toolbar filter state (debounced to match the displayed rows). */
+  filters: SystemsViewFilterState;
+  /** Runtime table columns, with visible/permission-locked flags applied. */
+  columns: readonly Column<TItem>[];
+  /** Active sort column key, if any. */
+  sortBy: string | undefined;
+  /** Active sort direction, if any. */
+  direction: SortDirection | undefined;
+  /** Custom "Last seen" date range, when active. */
+  lastSeenCustomRange?: LastSeenCustomRange;
+  /** Currently selected rows, if row selection is enabled. */
+  selectedItems: readonly TItem[];
+  /** Total number of rows matching the current filters. */
+  total: number;
+}
+/**
+ * Export menu configuration. Provide via `<SystemsView exportConfig>` to
+ * render the export menu; omit it to hide the menu entirely.
+ *
+ * The table owns the toast lifecycle around `onExport` (preparing →
+ * downloaded / failed), so server-side and client-side exports get the
+ * same experience.
+ */
+export interface SystemsViewExportConfig<TItem extends SystemsViewItem> {
+  /**
+   * Kick off the export. Receives the chosen format and the current table
+   * state. Resolve once the download has started; reject on failure.
+   *
+   * May be omitted to export all systems through the inventory backend
+   * (parity with the Gen 1 InventoryTable's `enableExport`): the federated
+   * SystemsView module fills in this default, including the
+   * "Export all systems …" menu labels. Omitting `onExport` on the raw
+   * SystemsView component leaves the menu inert.
+   */
+  onExport?: (format: ExportFormat, state: SystemsViewExportState<TItem>) => Promise<void>;
+  /**
+   * Disable the menu — e.g. zero matching rows. Either a static boolean or a
+   * predicate evaluated against the live table state. Defaults to enabled.
+   */
+  isDisabled?: boolean | ((state: SystemsViewExportState<TItem>) => boolean);
+  /** Menu item labels. Default: "Export to CSV" / "Export to JSON". */
+  itemTexts?: Partial<Record<ExportFormat, string>>;
+}
 export type DisplayNameValue = {
   id?: string;
   displayName: string | null | undefined;
@@ -220,6 +284,13 @@ export type LastSeenSelectValue = {
 export type FilterIdentity = {
   filterId: string;
   title: string;
+  /**
+   * Service this filter comes from. Heads the filter's group in the attribute
+   * dropdown when `showFilterGroups` is enabled; carries no weight in the
+   * query or in the applied-filter chips. Optional — omitting it places the
+   * filter in the ungrouped section.
+   */
+  appName?: ConsumerAppName;
   /** When set, SystemsView debounces this key in the fetch */
   debounceMs?: number;
   /**
@@ -408,6 +479,18 @@ export type SystemsViewProps<TItem extends SystemsViewItem, TFilterParams = unkn
    * Per-row kebab actions. Use a stable reference, not an inline array.
    */
   rowActions?: readonly RowAction<TItem>[];
+  /**
+   * Export menu configuration. Omit to hide the export menu entirely.
+   * The table renders the menu, owns the toast lifecycle around `onExport`
+   * (preparing → downloaded / failed), and passes its live state to
+   * `onExport` — the consumer decides the export scope and mechanism
+   * (export service or client-side).
+   *
+   * `onExport` is optional: omitting it exports all systems through the
+   * inventory backend (with "Export all systems …" labels), matching what
+   * the Gen 1 InventoryTable offered via `enableExport`.
+   */
+  exportConfig?: SystemsViewExportConfig<TItem>;
 };
 
 export {};
