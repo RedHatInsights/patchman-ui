@@ -19,7 +19,7 @@
     "@redhat-cloud-services/frontend-components-remediations": "^4.11.21",
     "@redhat-cloud-services/frontend-components-translations": "^4.5.18",
     "@redhat-cloud-services/frontend-components-utilities": "^7.5.17",
-    "@redhat-cloud-services/host-inventory-client": "^8.3.0",
+    "@redhat-cloud-services/host-inventory-client": "^8.4.0",
     "@redhat-cloud-services/javascript-clients-shared": ">=2.0.21 <2.0.22 || >=2.0.23",
     "@scalprum/react-core": "^0.14.1",
     "@sentry/webpack-plugin": "^5.1.1",
