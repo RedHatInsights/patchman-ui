@@ -8,7 +8,7 @@ describe('PackageListStatusFilter', () => {
     const response = packageListStatusFilter(apply, currentFilter);
     expect(response.filterValues.value).toEqual('filter');
     expect(response.label).toEqual('Patch status');
-    expect(response.type).toEqual('checkbox');
+    expect(response.type).toEqual('singleSelect');
   });
 
   it('Should call apply with a date', () => {

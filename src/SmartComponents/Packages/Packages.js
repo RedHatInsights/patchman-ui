@@ -35,7 +35,12 @@ const Packages = () => {
 
   useLayoutEffect(() => {
     if (firstMount) {
-      apply(decodeQueryparams('?' + searchParams.toString()));
+      const decodedParams = decodeQueryparams('?' + searchParams.toString());
+
+      // The URL is the source of truth: when it carries any state, a missing patch
+      // status filter means the user cleared it. Only a fresh visit (empty URL)
+      // gets the page defaults applied.
+      apply(Object.keys(decodedParams).length > 0 ? decodedParams : pageDefaultFilters.packages);
       setFirstMount(false);
     } else {
       setSearchParams(encodeURLParams(queryParams));
