@@ -210,10 +210,14 @@ const SystemsTable = ({
       columns={(inventoryColumns) => mergeInventoryColumns(SYSTEMS_LIST_COLUMNS, inventoryColumns)}
       showTags
       customFilters={{
-        filters: [
-          ...(search ? [{ value: 'hostname_or_id', filter: search }] : []),
-          ...(operatingSystemFilter ? osFilter : []),
-        ],
+        // Only pass filters when set. An empty filters: [] overwrites Inventory
+        // activeFilters and drops an in-progress name search on refresh.
+        ...((search || operatingSystemFilter) && {
+          filters: [
+            ...(search ? [{ value: 'hostname_or_id', filter: search }] : []),
+            ...(operatingSystemFilter ? osFilter : []),
+          ],
+        }),
         patchParams: {
           search,
           filter: apiFilter,
