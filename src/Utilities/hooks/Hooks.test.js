@@ -253,6 +253,56 @@ describe('Custom hooks tests', () => {
     });
   });
 
+  it('useGetEntities: should keep patchParams search when inventory omits hostnameOrId', async () => {
+    const fetchApi = jest.fn(() => Promise.resolve({ data: [], meta: { total_items: 0 } }));
+    const apply = jest.fn();
+    const setSearchParams = jest.fn();
+    const params = {
+      orderBy: 'display_name',
+      orderDirection: 'ASC',
+      page: 1,
+      per_page: 20,
+      patchParams: {
+        filter: { stale: [true, false] },
+        search: 'kept-host',
+      },
+      filters: {},
+    };
+    const { result } = renderHook(() => useGetEntities(fetchApi, apply, {}, setSearchParams));
+
+    await result.current([], params);
+
+    expect(fetchApi).toHaveBeenCalledWith(expect.objectContaining({ search: 'kept-host' }));
+    expect(apply).toHaveBeenCalledWith(expect.objectContaining({ search: 'kept-host' }));
+    expect(setSearchParams).toHaveBeenCalledWith(expect.stringContaining('search=kept-host'), {
+      replace: true,
+    });
+  });
+
+  it('useGetEntities: should clear search when inventory provides empty hostnameOrId', async () => {
+    const fetchApi = jest.fn(() => Promise.resolve({ data: [], meta: { total_items: 0 } }));
+    const apply = jest.fn();
+    const setSearchParams = jest.fn();
+    const params = {
+      orderBy: 'display_name',
+      orderDirection: 'ASC',
+      page: 1,
+      per_page: 20,
+      patchParams: {
+        search: 'old-host',
+      },
+      filters: {
+        hostnameOrId: '',
+      },
+    };
+    const { result } = renderHook(() => useGetEntities(fetchApi, apply, {}, setSearchParams));
+
+    await result.current([], params);
+
+    expect(fetchApi).toHaveBeenCalledWith(expect.objectContaining({ search: '' }));
+    expect(apply).toHaveBeenCalledWith(expect.objectContaining({ search: '' }));
+  });
+
   it('useEntitlements, should return correct entitlements', async () => {
     const { result } = renderHook(() => useEntitlements());
     const finalResult = await result.current();

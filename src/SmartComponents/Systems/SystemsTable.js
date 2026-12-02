@@ -136,7 +136,7 @@ const SystemsTable = ({
   const activeFiltersConfig = useMemo(() => {
     const config = buildActiveFilterConfig(
       filter,
-      undefined,
+      search,
       deleteFilters,
       deleteFilterGroup,
       intl.formatMessage(messages.labelsFiltersSystemsSearchTitle),
@@ -148,7 +148,7 @@ const SystemsTable = ({
       showDeleteButton:
         config.showDeleteButton || config.filters.length > 0 || hasInventoryFilterDeviation,
     };
-  }, [deleteFilters, deleteFilterGroup, filter, hasInventoryFilterDeviation]);
+  }, [deleteFilters, deleteFilterGroup, filter, hasInventoryFilterDeviation, search]);
 
   const onSelect = useOnSelect(systems, selectedRows, {
     endpoint: ID_API_ENDPOINTS.systems,
@@ -210,10 +210,14 @@ const SystemsTable = ({
       columns={(inventoryColumns) => mergeInventoryColumns(SYSTEMS_LIST_COLUMNS, inventoryColumns)}
       showTags
       customFilters={{
-        filters: [
-          ...(search ? [{ value: 'hostname_or_id', filter: search }] : []),
-          ...(operatingSystemFilter ? osFilter : []),
-        ],
+        // Only pass filters when set. An empty filters: [] overwrites Inventory
+        // activeFilters and drops an in-progress name search on refresh.
+        ...((search || operatingSystemFilter) && {
+          filters: [
+            ...(search ? [{ value: 'hostname_or_id', filter: search }] : []),
+            ...(operatingSystemFilter ? osFilter : []),
+          ],
+        }),
         patchParams: {
           search,
           filter: apiFilter,
