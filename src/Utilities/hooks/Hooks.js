@@ -9,7 +9,6 @@ import messages from '../../Messages';
 import { defaultCompoundSortValues, exportNotifications, multiValueFilters } from '../constants';
 import {
   convertLimitOffset,
-  getLimitFromPageSize,
   buildApiFilters,
   getOffsetFromPageLimit,
   encodeURLParams,
@@ -29,7 +28,7 @@ export const useSetPage = (limit, callback) => {
 export const useHandleRefresh = (metadata, callback) => {
   const handleRefresh = useCallback(({ page, per_page: perPage }) => {
     const offset = getOffsetFromPageLimit(page, perPage);
-    const limit = getLimitFromPageSize(perPage);
+    const limit = perPage;
     (metadata.offset !== offset || metadata.limit !== limit) &&
       callback({
         ...(metadata.offset !== offset && { offset }),
@@ -45,9 +44,7 @@ export const usePagePerPage = (limit, offset) => {
 };
 
 export const usePerPageSelect = (callback) => {
-  const onPerPageSelect = useCallback((_, perPage) =>
-    callback({ limit: getLimitFromPageSize(perPage), offset: 0 }),
-  );
+  const onPerPageSelect = useCallback((_, perPage) => callback({ limit: perPage, offset: 0 }));
   return onPerPageSelect;
 };
 
@@ -83,9 +80,9 @@ export const useRemoveFilter = (filters, callback, defaultFilters = { filter: {}
 
         if (categoryId !== 'search' && !multiValueFilters.includes(categoryId)) {
           let activeFilter = filters[categoryId];
-          const toRemove = chips.map((item) => item.id?.toString());
+          const toRemove = chips.map((item) => item.id);
           if (Array.isArray(activeFilter)) {
-            const nextValue = activeFilter.filter((item) => !toRemove.includes(item.toString()));
+            const nextValue = activeFilter.filter((item) => !toRemove.includes(item));
             newParams.filter[categoryId] =
               nextValue.length > 0 ? nextValue : defaultFilterState[categoryId];
           } else {
@@ -236,7 +233,7 @@ export const useGetEntities = (
     const { selectedTags } = mapGlobalFilters(filters.tagFilters);
     const search = filters?.hostnameOrId ?? '';
 
-    const sort = createSystemsSortBy(orderBy, orderDirection, packageName);
+    const sort = createSystemsSortBy(orderBy, orderDirection.toLowerCase(), packageName);
     const filter = buildApiFilters(patchParams.filter, filters);
     const nextSelectedTags = [...activeTags, ...selectedTags];
 

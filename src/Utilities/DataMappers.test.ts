@@ -1,10 +1,14 @@
 import { processDate } from '@redhat-cloud-services/frontend-components-utilities/helpers';
+import type { JSX } from 'react';
 import { EmptyAdvisoryList } from '../PresentationalComponents/Snippets/EmptyStates';
 import {
   createAdvisoriesRows,
   createSystemAdvisoriesRows,
   createSystemPackagesRows,
   createSystemsRows,
+  SystemItemFlat,
+  TEmptyRow,
+  TRow,
 } from './DataMappers';
 import { handlePatchLink } from './Helpers';
 import { advisoryRows, systemAdvisoryRows, systemPackages, systemRows } from './RawDataForTesting';
@@ -14,17 +18,19 @@ import { intl } from '../Utilities/IntlProvider';
 
 describe('DataMappers', () => {
   it('Should create advisories rows', () => {
-    const [firstRow, secondRow] = createAdvisoriesRows(advisoryRows, [], []);
+    const [firstRow, secondRow] = createAdvisoriesRows(advisoryRows, {}, {}) as TRow[];
     expect(firstRow.id).toEqual(advisoryRows[0].id);
     expect(firstRow.isOpen).toEqual(false);
     expect(firstRow.selected).toEqual(false);
     expect(firstRow.cells[0].title).toEqual(handlePatchLink('advisories', advisoryRows[0].id));
     expect(firstRow.cells[5].title).toEqual(intl.formatMessage(messages.labelsRebootRequired));
-    expect(firstRow.cells[6].title).toEqual(processDate(advisoryRows[0].attributes.public_date));
-    expect(firstRow.cells[2].title.props.type).toEqual(
+    expect(firstRow.cells[6].title).toEqual(processDate(advisoryRows[0].attributes.public_date!));
+    expect((firstRow.cells[2].title as JSX.Element).props.type).toEqual(
       advisoryRows[0].attributes.advisory_type_name,
     );
-    expect(firstRow.cells[3].title.props.severity).toEqual(advisoryRows[0].attributes.severity);
+    expect((firstRow.cells[3].title as JSX.Element).props.severity).toEqual(
+      advisoryRows[0].attributes.severity,
+    );
     expect(firstRow.cells[4].title).toEqual(
       handlePatchLink(
         'advisories',
@@ -33,55 +39,82 @@ describe('DataMappers', () => {
       ),
     );
     expect(firstRow.cells[1]).toBeTruthy();
-    const portalAdvisoryLink = secondRow.cells[0].title;
+    const portalAdvisoryLink = secondRow.cells[0].title as JSX.Element;
     expect(portalAdvisoryLink.props.row).toEqual(advisoryRows[0]);
   });
 
   it('Should createAdvisoriesRows handle empty row data', () => {
-    const result = createAdvisoriesRows([], [], []);
+    const result = createAdvisoriesRows([], {}, {}) as TEmptyRow[];
     expect(result[0].heightAuto).toBeTruthy();
     expect(result[0].cells[0].props).toEqual({ colSpan: 7 });
-    expect(result[0].cells[0].title.type).toEqual(EmptyAdvisoryList);
+    expect((result[0].cells[0].title as JSX.Element).type).toEqual(EmptyAdvisoryList);
   });
 
   it('Should create System Advisories Rows', () => {
-    const [firstRow, secondRow] = createSystemAdvisoriesRows(systemAdvisoryRows, [], []);
+    const [firstRow, secondRow] = createSystemAdvisoriesRows(
+      systemAdvisoryRows,
+      {},
+      {},
+      { limit: 20, offset: 0, total_items: 2 },
+    ) as TRow[];
 
     expect(firstRow.id).toEqual(systemAdvisoryRows[0].id);
     expect(firstRow.isOpen).toEqual(false);
     expect(firstRow.selected).toEqual(false);
     expect(firstRow.cells[6].title).toEqual(
-      processDate(systemAdvisoryRows[0].attributes.public_date),
+      processDate(systemAdvisoryRows[0].attributes.public_date!),
     );
     expect(firstRow.cells[5].title).toEqual('Required');
-    expect(firstRow.cells[3].title.props.type).toEqual(
+    expect((firstRow.cells[3].title as JSX.Element).props.type).toEqual(
       systemAdvisoryRows[0].attributes.advisory_type_name,
     );
-    expect(firstRow.cells[4].title.props.severity).toEqual(advisoryRows[0].attributes.severity);
+    expect((firstRow.cells[4].title as JSX.Element).props.severity).toEqual(
+      advisoryRows[0].attributes.severity,
+    );
     expect(firstRow.cells[1]).toBeTruthy();
     expect(firstRow.cells[0].title).toEqual(
       handlePatchLink('advisories', systemAdvisoryRows[0].id),
     );
-    const portalAdvisoryLink = secondRow.cells[0].title;
+    const portalAdvisoryLink = secondRow.cells[0].title as JSX.Element;
     expect(portalAdvisoryLink.props.row).toEqual(systemAdvisoryRows[0]);
   });
 
   it('Should createSystemAdvisoriesRows handle empty row data and show SystemUpToDate', () => {
-    const result = createSystemAdvisoriesRows([], [], [], { filter: {} });
+    const result = createSystemAdvisoriesRows(
+      [],
+      {},
+      {},
+      {
+        limit: 20,
+        offset: 0,
+        total_items: 0,
+        filter: {},
+      },
+    ) as TEmptyRow[];
     expect(result[0].heightAuto).toBeTruthy();
     expect(result[0].cells[0].props).toEqual({ colSpan: 7 });
-    expect(result[0].cells[0].title.type).toEqual(SystemUpToDate);
+    expect((result[0].cells[0].title as JSX.Element).type).toEqual(SystemUpToDate);
   });
 
   it('Should createSystemAdvisoriesRows handle empty row data and show EmptyAdvisoryList', () => {
-    const result = createSystemAdvisoriesRows([], [], [], { filter: { search: 'test' } });
+    const result = createSystemAdvisoriesRows(
+      [],
+      {},
+      {},
+      {
+        limit: 20,
+        offset: 0,
+        total_items: 0,
+        search: 'test',
+      },
+    ) as TEmptyRow[];
     expect(result[0].heightAuto).toBeTruthy();
     expect(result[0].cells[0].props).toEqual({ colSpan: 7 });
-    expect(result[0].cells[0].title.type).toEqual(EmptyAdvisoryList);
+    expect((result[0].cells[0].title as JSX.Element).type).toEqual(EmptyAdvisoryList);
   });
 
   it('Should create system rows', () => {
-    const result = createSystemsRows(systemRows, []);
+    const result = createSystemsRows(systemRows, {});
     expect(result[0].id).toEqual(systemRows[0].id);
     expect(result[0].key).toEqual(expect.stringContaining(systemRows[0].id));
     expect(result[0].applicable_advisories).toEqual([
@@ -94,26 +127,15 @@ describe('DataMappers', () => {
   });
 
   it('Should createSystemRows handle empty data', () => {
-    const result = createSystemsRows([], []);
+    const result = createSystemsRows([], {});
     expect(result).toEqual([]);
   });
 
   it('Should createSystemRows handle undfined rhea_count, rhba_count, rhsa_count', () => {
+    const { rhsa_count, rhba_count, rhea_count, other_count, ...testRow } = systemRows[0];
     const testData = [
-      {
-        attributes: {
-          display_name: 'automation_host',
-          last_evaluation: '2020-08-12T13:57:54.028883Z',
-          last_upload: '2020-08-12T09:26:33.891907Z',
-          packages_installed: 0,
-          packages_updatable: 0,
-          stale: false,
-        },
-        id: '8ddb54f5-aeeb-49b1-8448-c29049d686c1',
-        type: 'system',
-      },
-    ];
-
+      { ...testRow, id: '8ddb54f5-aeeb-49b1-8448-c29049d686c1', display_name: 'automation_host' },
+    ] as SystemItemFlat[];
     const result = createSystemsRows(testData);
     expect(result[0].applicable_advisories).toEqual([0, 0, 0, 0]);
   });

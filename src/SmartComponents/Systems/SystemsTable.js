@@ -31,7 +31,8 @@ import AsyncRemediationButton from '../Remediation/AsyncRemediationButton';
 import {
   buildFilterConfig,
   mergeInventoryColumns,
-  workloadToSystemProfile,
+  osFilterReduction,
+  workloadToSystemInventory,
 } from '../../Utilities/SystemsHelpers';
 import { combineReducers } from 'redux';
 import propTypes from 'prop-types';
@@ -81,22 +82,11 @@ const SystemsTable = ({
   // systemProfile comes from the Chrome global filter; merge local workload selections on top
   const mergedSystemProfile = {
     ...systemProfile,
-    ...workloadToSystemProfile(workloadFilter || []),
+    ...workloadToSystemInventory(workloadFilter || []),
   };
   const osFilter = operatingSystemFilter && [
     {
-      osFilter: operatingSystemFilter.reduce((osFilter, os) => {
-        const [osName, osVersion] = os.split(' ');
-        const [major] = osVersion.split('.');
-
-        return {
-          ...osFilter,
-          [`${osName}-${major}`]: {
-            ...(osFilter[`${osName}-${major}`] || {}),
-            [`${osName}-${major}-${osVersion}`]: true,
-          },
-        };
-      }, {}),
+      osFilter: operatingSystemFilter.reduce(osFilterReduction, {}),
     },
   ];
   const [inventorySnapshot, setInventorySnapshot] = useState(() =>
