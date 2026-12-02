@@ -456,6 +456,15 @@ export const getActiveFilterState = (
     return currentFilters;
   }, {});
 
+  // A default-backed category missing from the current filters (e.g. a single-select
+  // filter the user cleared) also deviates from the defaults, so the reset button
+  // stays available. The value stays undefined — there is nothing to show as a chip.
+  Object.keys(defaultFilter).forEach((category) => {
+    if (!(category in sanitizedFilters)) {
+      activeFilters[category] = sanitizedFilters[category];
+    }
+  });
+
   return {
     filter: activeFilters,
     hasDefaultFilterState: hasDefaultFilterState(defaultFilters),
