@@ -47,7 +47,7 @@ export function parsePublishDateCell(text: string): Date | null {
   const d = new Date(trimmed);
   return Number.isNaN(d.getTime()) ? null : d;
 }
-import { expect, waitForTableLoad } from 'test-utils';
+import { expect, sleep, waitForTableLoad } from 'test-utils';
 
 type FilterInputType = 'checkbox' | 'option' | 'search';
 
@@ -56,6 +56,8 @@ const NAME_FILTER_PLACEHOLDER = /^Filter by name.*$/;
 const fillSearchFilterInput = async (page: Page, filterType: string, value: string) => {
   if (filterType === 'Name') {
     await page.getByPlaceholder(NAME_FILTER_PLACEHOLDER).fill(value);
+    // Inventory name search is debounced (~800ms).
+    await sleep(900);
   } else {
     await page.getByRole('textbox', { name: 'search-field' }).fill(value);
   }

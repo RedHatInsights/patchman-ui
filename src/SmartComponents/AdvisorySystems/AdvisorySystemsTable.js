@@ -136,7 +136,10 @@ const AdvisorySystemsTable = ({
       }
       showTags
       customFilters={{
-        filters: [...(search ? [{ value: 'hostname_or_id', filter: search }] : [])],
+        // Avoid filters: [] — it wipes Inventory activeFilters and drops name search.
+        ...(search && {
+          filters: [{ value: 'hostname_or_id', filter: search }],
+        }),
         patchParams: {
           search,
           filter,

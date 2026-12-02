@@ -232,12 +232,15 @@ export const useGetEntities = (
     _items,
     { orderBy, orderDirection, page, per_page: perPage, patchParams, filters },
   ) => {
-    const { selectedTags: activeTags = [] } = patchParams;
+    const { selectedTags: activeTags = [] } = patchParams || {};
     const { selectedTags } = mapGlobalFilters(filters.tagFilters);
-    const search = filters?.hostnameOrId ?? '';
+    // Prefer Inventory's name filter. If a refresh omits hostnameOrId entirely (e.g. empty
+    // customFilters.filters wiped activeFilters), keep Patch search so URL/table don't reset.
+    // Empty string from Inventory still clears search (?? does not fall through on '').
+    const search = filters?.hostnameOrId ?? patchParams?.search ?? '';
 
     const sort = createSystemsSortBy(orderBy, orderDirection, packageName);
-    const filter = buildApiFilters(patchParams.filter, filters);
+    const filter = buildApiFilters(patchParams?.filter, filters);
     const nextSelectedTags = [...activeTags, ...selectedTags];
 
     applyInventorySnapshot &&
@@ -245,7 +248,7 @@ export const useGetEntities = (
         filter,
         filters,
         selectedTags: nextSelectedTags,
-        systemProfile: patchParams.systemProfile || {},
+        systemProfile: patchParams?.systemProfile || {},
       });
 
     const items = await fetchApi({
