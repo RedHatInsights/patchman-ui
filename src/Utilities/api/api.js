@@ -82,19 +82,7 @@ export const fetchPackageVersions = (params) => {
   return createApiCall(`/packages/${packageName}/versions`, 'v3', 'get', args);
 };
 
-export const fetchPackagesList = (params) => {
-  const { systems_applicable: systemsUpdatable } = params.filter;
-
-  // we have to reset systems_applicable filter to include all filters when we want to show all the data
-  if (Array.isArray(systemsUpdatable) && systemsUpdatable.length === 2) {
-    const paramsWithoutSystemsUpdatable = JSON.parse(JSON.stringify(params));
-    delete paramsWithoutSystemsUpdatable.filter.systems_applicable;
-
-    return createApiCall('/packages', 'v3', 'get', paramsWithoutSystemsUpdatable);
-  }
-
-  return createApiCall('/packages', 'v3', 'get', params);
-};
+export const fetchPackagesList = (params) => createApiCall('/packages', 'v3', 'get', params);
 
 const fetchFile = (params, endpoint, type) => {
   endpoint = endpoint.concat(encodeApiParams(params));

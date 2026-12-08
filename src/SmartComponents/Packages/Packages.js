@@ -37,6 +37,13 @@ const Packages = () => {
     if (firstMount) {
       const decodedParams = decodeQueryparams('?' + searchParams.toString());
 
+      // This filter used to be multi-value, handle URLs that contain both options:
+      // both selected is equivalent to no selected
+      const systemApplicable = decodedParams.filter?.systems_applicable;
+      if (Array.isArray(systemApplicable) && systemApplicable.length === 2) {
+        delete decodedParams.filter.systems_applicable;
+      }
+
       // The URL is the source of truth: when it carries any state, a missing patch
       // status filter means the user cleared it. Only a fresh visit (empty URL)
       // gets the page defaults applied.
