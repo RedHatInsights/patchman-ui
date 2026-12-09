@@ -1,6 +1,6 @@
 /* eslint-disable */
 import { SortByDirection } from '@patternfly/react-table';
-import { pageDefaultFilters, publicDateOptions, remediationIdentifiers } from '../Utilities/constants';
+import { pageDefaultFilters, publicDateOptions, remediationIdentifiers } from './constants';
 import {
   addOrRemoveItemFromSet,
   arrayFromObj,
@@ -17,7 +17,6 @@ import {
   encodeURLParams,
   hasActiveInventoryFilters,
   getFilterValue,
-  getLimitFromPageSize,
   getNewSelectedItems,
   getOffsetFromPageLimit,
   getRowIdByIndexExpandable,
@@ -26,19 +25,9 @@ import {
   mapGlobalFilters,
   persistantParams,
   remediationProvider,
-  transformPairs,
   wrappableEVRA,
 } from './Helpers';
 import { render } from '@testing-library/react';
-
-const TestHook = ({ callback }) => {
-  callback();
-  return null;
-};
-
-export const testHook = (callback) => {
-  mount(<TestHook callback={callback} />);
-};
 
 describe('Helpers tests', () => {
   let header = [
@@ -208,12 +197,6 @@ describe('Helpers tests', () => {
     expect(children).toEqual('custom text');
   });
 
-  it('getLimitFromPageSize: Should get correct Limit', () => {
-    let limit = Math.random();
-    let result = getLimitFromPageSize(limit);
-    expect(result).toEqual(limit);
-  });
-
   it('getOffsetFromPageLimit: Should get correct offset', () => {
     let page = Math.random() * 10;
     let limit = Math.random() * 10;
@@ -258,25 +241,25 @@ describe('Helpers tests', () => {
 
   it.each`
     category         | key               | result
-    ${'public_date'} | ${'last7'}        | ${publicDateOptions[0]}
-    ${'public_date'} | ${'random value'} | ${{ apiValue: 'random value' }}
-    ${undefined}     | ${'last7'}        | ${{ apiValue: 'last7' }}
-  `('getFilterValue: Should create object for $category', ({ category, key, result }) => {
+    ${'public_date'} | ${'last7'}        | ${publicDateOptions[0].value}
+    ${'public_date'} | ${'random value'} | ${'random value'}
+    ${undefined}     | ${'last7'}        | ${'last7'}
+  `('getFilterValue: Should return value, fallback apiValue for $category', ({ category, key, result }) => {
     expect(getFilterValue(category, key)).toEqual(result);
   });
 
   it.each`
-    parameters                               | shouldTranslate | result
-    ${{ search: 'trolo' }}                   | ${true}         | ${'?search=trolo'}
-    ${{ search: '' }}                        | ${true}         | ${'?'}
-    ${{ filter: { advisory_type: 2 } }}      | ${false}        | ${'?filter%5Badvisory_type%5D=2'}
-    ${{ filter: { advisory_type: [1, 2] } }} | ${true}         | ${'?filter%5Badvisory_type%5D=in%3A1%2C2'}
-    ${{ filter: { severity: null } }}        | ${false}        | ${'?filter%5Bseverity%5D=null'}
-    ${{ filter: { severity: [1, 2, null] } }} | ${false}      | ${'?filter%5Bseverity%5D=in%3A1%2C2%2Cnull'}
+    parameters                                    | shouldTranslate | result
+    ${{ search: 'trolo' }}                        | ${true}         | ${'?search=trolo'}
+    ${{ search: '' }}                             | ${true}         | ${'?'}
+    ${{ filter: { advisory_type_name: 2 } }}      | ${false}        | ${'?filter%5Badvisory_type_name%5D=2'}
+    ${{ filter: { advisory_type_name: [1, 2] } }} | ${true}         | ${'?filter%5Badvisory_type_name%5D=in%3A1%2C2'}
+    ${{ filter: { severity: null } }}             | ${false}        | ${'?filter%5Bseverity%5D=null'}
+    ${{ filter: { severity: [1, 2, null] } }}     | ${false}        | ${'?filter%5Bseverity%5D=in%3A1%2C2%2Cnull'}
     ${{
-  filter: { advisory_type: [1, 2] },
+  filter: { advisory_type_name: [1, 2] },
   param: 'text',
-}} | ${true} | ${'?param=text&filter%5Badvisory_type%5D=in%3A1%2C2'}
+}} | ${true} | ${'?param=text&filter%5Badvisory_type_name%5D=in%3A1%2C2'}
   `(
     'encodeParams: Should encode parameters $parameters',
     ({ parameters, shouldTranslate, result }) => {
@@ -285,12 +268,12 @@ describe('Helpers tests', () => {
   );
 
   it.each`
-    parameters                                           | result
-    ${'search=trolo'}                                    | ${{ search: 'trolo' }}
-    ${'filter%5Badvisory_type%5D=2'}                     | ${{ filter: { advisory_type: 2 } }}
-    ${'param=text&filter%5Badvisory_type%5D=in%3A1%2C2'} | ${{ filter: { advisory_type: ['1', '2'] }, param: 'text' }}
-    ${'filter%5Bseverity%5D=null'}                        | ${{ filter: { severity: null } }}
-    ${'filter%5Bseverity%5D=in%3A1%2C2%2Cnull'}           | ${{ filter: { severity: ['1', '2', null] } }}
+    parameters                                                            | result
+    ${'search=trolo'}                                                     | ${{ search: 'trolo' }}
+    ${'filter%5Badvisory_type_name%5D=bugfix'}                            | ${{ filter: { advisory_type_name: "bugfix" } }}
+    ${'param=text&filter%5Badvisory_type_name%5D=in%3Abugfix%2Csecurity'} | ${{ filter: { advisory_type_name: ["bugfix", "security"] }, param: 'text' }}
+    ${'filter%5Bseverity%5D=null'}                                        | ${{ filter: { severity: null } }}
+    ${'filter%5Bseverity%5D=in%3A1%2C2%2Cnull'}                           | ${{ filter: { severity: [1, 2, null] } }}
   `('decodeQueryparams: Should decodeQueryParams $parameters', ({ parameters, result }) => {
     expect(decodeQueryparams(parameters)).toEqual(result);
   });
@@ -408,12 +391,18 @@ describe('Helpers tests', () => {
     ${{ param: 'Hey!' }} | ${{ param: 'Yo!' }} | ${{ param: 'Yo!' }}
     ${{ offset: 15 }}    | ${{ limit: 100 }}   | ${{ limit: 100, offset: 0 }}
     ${{ filter: { advisory_type: 2 } }} | ${{ filter: { public_date: 'last7' } }} | ${{
-  filter: {
-    advisory_type: 2,
-    public_date: 'last7',
-  },
-  offset: 0,
-}}
+      filter: {
+        advisory_type: 2,
+        public_date: 'last7',
+      },
+    }}
+    ${{ filter: { advisory_type: 2 }, offset: 2 }} | ${{ filter: { public_date: 'last7' } }} | ${{
+      filter: {
+        advisory_type: 2,
+        public_date: 'last7',
+      },
+      offset: 0,
+    }}
   `('changeListParams: Should return correct parameters', ({ oldParams, newParams, result }) => {
     expect(changeListParams(oldParams, newParams)).toEqual(result);
   });
@@ -445,39 +434,6 @@ describe('Helpers tests', () => {
       expect(getNewSelectedItems(selectedItems, currentItems)).toEqual(result);
     },
   );
-
-  it('Should return "false" when there is no issues available', () => {
-    const resultWhenParams = transformPairs({ data: {} });
-    expect(resultWhenParams).toEqual({ issues: [] });
-
-    const resultWhenNoParams = transformPairs();
-    expect(resultWhenNoParams).toEqual({ issues: [] });
-  });
-  it('Should return transformed issues', () => {
-    const resultWhenParams = transformPairs(
-      {
-        data: {
-          testAdvisory1: ['test-system-1'],
-          testAdvisory2: ['test-system-2'],
-        },
-      },
-      'test-identifier',
-    );
-    expect(resultWhenParams).toEqual({
-      issues: [
-        {
-          description: 'testAdvisory1',
-          id: 'test-identifier:testAdvisory1',
-          systems: ['test-system-1'],
-        },
-        {
-          description: 'testAdvisory2',
-          id: 'test-identifier:testAdvisory2',
-          systems: ['test-system-2'],
-        },
-      ],
-    });
-  });
 });
 
 describe('Test global filters', () => {
@@ -521,6 +477,7 @@ describe('Test global filters', () => {
 
 describe('persistantParams', () => {
   it('should translate descoded desc group sort parameter correctly', () => {
+    // @ts-expect-error: Test uses incomplete data.
     expect(persistantParams({}, { sort: '-groups' })).toEqual({
       page: 1,
       perPage: 20,
@@ -532,6 +489,7 @@ describe('persistantParams', () => {
   });
 
   it('should translate descoded asc group sort parameter correctly', () => {
+    // @ts-expect-error: Test uses incomplete data.
     expect(persistantParams({}, { sort: 'groups' })).toEqual({
       page: 1,
       perPage: 20,
@@ -543,6 +501,7 @@ describe('persistantParams', () => {
   });
 
   it('should translate other descoded desc sort parameter correctly', () => {
+    // @ts-expect-error: Test uses incomplete data.
     expect(persistantParams({}, { sort: '-abc' })).toEqual({
       page: 1,
       perPage: 20,
@@ -554,6 +513,7 @@ describe('persistantParams', () => {
   });
 
   it('should translate other descoded asc sort parameter correctly', () => {
+    // @ts-expect-error: Test uses incomplete data.
     expect(persistantParams({}, { sort: 'abc' })).toEqual({
       page: 1,
       perPage: 20,
@@ -572,10 +532,11 @@ describe('buildApiFilters', () => {
 
   it('combines patch and inventory filters into API params', () => {
     const inventoryFilters = {
-      inventoryFilter: 'inventoryValue',
+      hostGroupFilter: ['foo', 'bar'],
     };
     expect(buildApiFilters(patchFilters, inventoryFilters)).toEqual({
       ...patchFilters,
+      group_name: ['foo', 'bar'],
     });
   });
 
@@ -597,7 +558,7 @@ describe('buildApiFilters', () => {
     const inventoryFilters = {
       osFilter,
     };
-    expect(buildApiFilters(patchFilters, inventoryFilters).os).toEqual('RHEL 8.8,RHEL 8.9');
+    expect(buildApiFilters(patchFilters, inventoryFilters).os).toEqual(['RHEL 8.8', 'RHEL 8.9']);
   });
 });
 
@@ -623,39 +584,39 @@ describe('wrappableEVRA', () => {
     const { container } = render(wrappableEVRA('1:2.3.4-5.el8.x86_64'));
     const span = container.querySelector('span');
     expect(span).not.toBeNull();
-    expect(span.style.overflowWrap).toBe('anywhere');
-    expect(span.textContent).toEqual('1:\u200B2.3.4\u200B-5.el8\u200B.x86_64');
+    expect(span?.style.overflowWrap).toBe('anywhere');
+    expect(span?.textContent).toEqual('1:\u200B2.3.4\u200B-5.el8\u200B.x86_64');
   });
 
   it('should handle EVRA without epoch correctly', () => {
     const { container } = render(wrappableEVRA('2.3.4-5.el8.x86_64'));
     const span = container.querySelector('span');
-    expect(span.textContent).toEqual('2.3.4\u200B-5.el8\u200B.x86_64');
+    expect(span?.textContent).toEqual('2.3.4\u200B-5.el8\u200B.x86_64');
   });
 
   it('should handle empty string with empty element', () => {
     const { container } = render(wrappableEVRA(''));
     const span = container.querySelector('span');
     expect(span).not.toBeNull();
-    expect(span.textContent).toEqual('\u200B');
+    expect(span?.textContent).toEqual('\u200B');
   });
 
   it('should use default empty string when no parameter provided', () => {
     const { container } = render(wrappableEVRA());
     const span = container.querySelector('span');
     expect(span).not.toBeNull();
-    expect(span.textContent).toEqual('\u200B');
+    expect(span?.textContent).toEqual('\u200B');
   });
 
   it('should handle version only (no release or architecture)', () => {
     const { container } = render(wrappableEVRA('1.0'));
     const span = container.querySelector('span');
-    expect(span.textContent).toEqual('1.0\u200B');
+    expect(span?.textContent).toEqual('1.0\u200B');
   });
 
   it('should handle unconventional versioning schemes', () => {
     const { container } = render(wrappableEVRA('2024.1-1.el8.x86_64'));
     const span = container.querySelector('span');
-    expect(span.textContent).toEqual('2024.1\u200B-1.el8\u200B.x86_64');
+    expect(span?.textContent).toEqual('2024.1\u200B-1.el8\u200B.x86_64');
   });
 });
