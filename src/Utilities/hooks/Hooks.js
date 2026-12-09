@@ -89,7 +89,7 @@ export const useRemoveFilter = (filters, callback, defaultFilters = { filter: {}
             newParams.filter[categoryId] =
               nextValue.length > 0 ? nextValue : defaultFilterState[categoryId];
           } else {
-            newParams.filter[categoryId] = defaultFilterState[categoryId];
+            newParams.filter[categoryId] = undefined;
           }
         } else if (multiValueFilters.includes(categoryId)) {
           const filterValues =

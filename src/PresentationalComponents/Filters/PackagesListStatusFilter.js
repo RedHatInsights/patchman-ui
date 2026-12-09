@@ -12,7 +12,7 @@ const packagesListStatusFilter = (apply, currentFilter = {}) => {
 
   return {
     label: intl.formatMessage(messages.labelsFiltersUpdatable),
-    type: conditionalFilterType.checkbox,
+    type: conditionalFilterType.singleSelect,
     filterValues: {
       onChange: (event, value) => {
         filterByType(value);
