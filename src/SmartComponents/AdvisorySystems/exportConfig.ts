@@ -6,6 +6,7 @@ import type {
 } from '../../SystemsView';
 import { exportAdvisorySystemsCSV, exportAdvisorySystemsJSON } from '../../Utilities/api/api';
 import { mapGlobalFilters } from '../../Utilities/Helpers';
+import { toPatchWorkspaceName } from './filters';
 import type { AdvisoryFilterParams, AdvisorySystem } from './types';
 
 const exportHandlers = {
@@ -34,6 +35,7 @@ const asStringArray = (value: unknown): string[] =>
 const toAdvisoryFilterParams = (filterState: SystemsViewFilterState): AdvisoryFilterParams => {
   const operatingSystems = asStringArray(filterState.operating_system);
   const status = asStringArray(filterState.status);
+  const workspaces = asStringArray(filterState.group_name);
   const tags = mapGlobalFilters(asStringArray(filterState.tags)).selectedTags;
   const filter: NonNullable<AdvisoryFilterParams['filter']> = {};
 
@@ -42,6 +44,9 @@ const toAdvisoryFilterParams = (filterState: SystemsViewFilterState): AdvisoryFi
   }
   if (status.length > 0) {
     filter.status = status;
+  }
+  if (workspaces.length > 0) {
+    filter.group_name = workspaces.map(toPatchWorkspaceName);
   }
 
   return {

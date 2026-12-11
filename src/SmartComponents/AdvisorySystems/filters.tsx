@@ -11,6 +11,12 @@ const toPatchOsValue = (token: string) => {
   return match ? `${match[1]} ${match[2]}` : token;
 };
 
+/**
+ * SystemsView emits `''` for ungrouped hosts. Patch stores that workspace as
+ * `Ungrouped Hosts` (inventory's created group name), so empty would match nothing.
+ */
+export const toPatchWorkspaceName = (name: string) => (name === '' ? 'Ungrouped Hosts' : name);
+
 const filters: AdvisorySystemsFilters = (catalog) => [
   catalog.hostname({
     updateFilterParams(params, value) {
@@ -41,6 +47,23 @@ const filters: AdvisorySystemsFilters = (catalog) => [
       const next = mapGlobalFilters(value).selectedTags;
 
       return next.length > 0 ? { ...rest, selectedTags: next } : rest;
+    },
+  }),
+  catalog.workspace({
+    filterProps: {
+      valueKey: 'name',
+    },
+    updateFilterParams(params, value) {
+      const restFilter = { ...params.filter };
+      delete restFilter.group_name;
+
+      return {
+        ...params,
+        filter:
+          value.length > 0
+            ? { ...restFilter, group_name: value.map(toPatchWorkspaceName) }
+            : restFilter,
+      };
     },
   }),
   catalog.custom<AdvisoryFilterParams, string[]>(
