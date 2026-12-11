@@ -81,6 +81,10 @@ jest.mock('@redhat-cloud-services/frontend-components/AsyncComponent', () => ({
         <span data-testid='disabled-selected'>
           {String(action?.isDisabled?.([{ id: 'system-1' }]))}
         </span>
+        <span data-testid='tooltip-empty'>{String(action?.tooltip?.([]) ?? '')}</span>
+        <span data-testid='tooltip-selected'>
+          {String(action?.tooltip?.([{ id: 'system-1' }]) ?? '')}
+        </span>
         <span data-testid='row-disabled-applicable'>
           {String(rowAction?.isDisabled?.([applicableSystem]))}
         </span>
@@ -132,6 +136,10 @@ describe('AdvisorySystems SystemsView remediation', () => {
     expect(screen.getByTestId('plan-remediation-label')).toHaveTextContent('Plan remediation');
     expect(screen.getByTestId('disabled-empty')).toHaveTextContent('true');
     expect(screen.getByTestId('disabled-selected')).toHaveTextContent('false');
+    expect(screen.getByTestId('tooltip-empty')).toHaveTextContent(
+      'Select one or more items from the table below.',
+    );
+    expect(screen.getByTestId('tooltip-selected')).toHaveTextContent('');
     expect(screen.queryByTestId('remediation-wizard-mock')).not.toBeInTheDocument();
   });
 

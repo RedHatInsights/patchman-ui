@@ -53,6 +53,8 @@ const useAdvisorySystemsRemediation = (advisoryName: string) => {
         isPersistent: true,
         variant: 'primary',
         isDisabled: (items) => items.length === 0,
+        tooltip: (items) =>
+          items.length === 0 ? 'Select one or more items from the table below.' : undefined,
         onAction: (items) => {
           const data = remediationProvider(
             advisoryName,
