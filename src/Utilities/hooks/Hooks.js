@@ -232,12 +232,12 @@ export const useGetEntities = (
     _items,
     { orderBy, orderDirection, page, per_page: perPage, patchParams, filters },
   ) => {
-    const { selectedTags: activeTags = [] } = patchParams;
+    const { selectedTags: activeTags = [] } = patchParams || {};
     const { selectedTags } = mapGlobalFilters(filters.tagFilters);
     const search = filters?.hostnameOrId ?? '';
 
     const sort = createSystemsSortBy(orderBy, orderDirection, packageName);
-    const filter = buildApiFilters(patchParams.filter, filters);
+    const filter = buildApiFilters(patchParams?.filter, filters);
     const nextSelectedTags = [...activeTags, ...selectedTags];
 
     applyInventorySnapshot &&
@@ -245,7 +245,7 @@ export const useGetEntities = (
         filter,
         filters,
         selectedTags: nextSelectedTags,
-        systemProfile: patchParams.systemProfile || {},
+        systemProfile: patchParams?.systemProfile || {},
       });
 
     const items = await fetchApi({

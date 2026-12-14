@@ -30,6 +30,8 @@ export const waitForTableLoad = async (locator: Locator | Page) => {
  */
 export const filterByName = async (locator: Locator | Page, name: string) => {
   await locator.getByPlaceholder(/^Filter by name.*$/).fill(name);
+  // Inventory applies name search via debounced onChange (~800ms).
+  await sleep(900);
   await waitForTableLoad(locator);
   // We are expecting the first item in the table to contain the name
   // Ensure that your filter is unique to your subject!
