@@ -197,20 +197,9 @@ test.describe('Patch Filters', () => {
     await test.step('Verify "Patch status" filter with all subtypes', async () => {
       await verifyFilterTypeExists(page, 'Patch status');
 
-      // "Systems up to date": Packages default is "Systems with patches available". Unselect it
-      // first, then select "Systems up to date" so only eq:0 is sent (API drops filter if both are sent).
-      await resetFilters(page);
-      await openConditionalFilter(page);
-      await applyFilterSubtype(
-        page,
-        'Patch status',
-        { name: 'Systems with patches available', inputType: 'checkbox' },
-        { verifyChip: false },
-      );
-      await openConditionalFilter(page);
       await applyFilterSubtype(page, 'Patch status', {
         name: 'Systems up to date',
-        inputType: 'checkbox',
+        inputType: 'option',
       });
 
       let applicableCells = page.locator('td[data-label="Applicable systems"]');

@@ -321,7 +321,7 @@ describe('Helpers tests', () => {
   it('buildActiveFilterConfig: should keep default filters visible while hiding reset at baseline', () => {
     expect(
       buildActiveFilterConfig(
-        { systems_applicable: ['gt:0'] },
+        { systems_applicable: 'gt:0' },
         '',
         jest.fn(),
         jest.fn(),
@@ -343,10 +343,22 @@ describe('Helpers tests', () => {
     });
   });
 
+  it('buildActiveFilterConfig: should show reset when a default filter was cleared', () => {
+    expect(
+      buildActiveFilterConfig({}, '', jest.fn(), jest.fn(), 'Name', pageDefaultFilters.packages),
+    ).toEqual({
+      deleteTitle: 'Reset filters',
+      filters: [],
+      onDelete: expect.any(Function),
+      showDeleteButton: true,
+      onDeleteGroup: expect.any(Function),
+    });
+  });
+
   it('buildActiveFilterConfig: should show reset when current state differs from defaults', () => {
     expect(
       buildActiveFilterConfig(
-        { systems_applicable: ['eq:0'] },
+        { systems_applicable: 'eq:0' },
         '',
         jest.fn(),
         jest.fn(),

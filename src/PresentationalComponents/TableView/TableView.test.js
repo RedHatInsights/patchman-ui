@@ -146,7 +146,7 @@ describe('TableView', () => {
             rows: [],
             metadata: { total_items: 10, limit: 20, offset: 0 },
             status: { isLoading: false, code: 200, hasError: false },
-            queryParams: { filter: { systems_applicable: ['gt:0'] } },
+            queryParams: { filter: { systems_applicable: 'gt:0' } },
           }}
         />
       </Provider>,
@@ -167,7 +167,27 @@ describe('TableView', () => {
             rows: [],
             metadata: { total_items: 10, limit: 20, offset: 0 },
             status: { isLoading: false, code: 200, hasError: false },
-            queryParams: { filter: { systems_applicable: ['eq:0'] } },
+            queryParams: { filter: { systems_applicable: 'eq:0' } },
+          }}
+        />
+      </Provider>,
+    );
+
+    expect(screen.getByRole('button', { name: /reset filters/i })).toBeInTheDocument();
+  });
+
+  it('should show a reset button when default filters are cleared', () => {
+    render(
+      <Provider store={store}>
+        <TableView
+          {...testObj}
+          defaultFilters={pageDefaultFilters.packages}
+          searchChipLabel='Name'
+          store={{
+            rows: [],
+            metadata: { total_items: 10, limit: 20, offset: 0 },
+            status: { isLoading: false, code: 200, hasError: false },
+            queryParams: { filter: {} },
           }}
         />
       </Provider>,

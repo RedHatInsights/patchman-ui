@@ -50,7 +50,7 @@ export const systemPackagesDefaultFilters = {
 };
 
 export const packagesListDefaultFilters = {
-  filter: { systems_applicable: ['gt:0'] },
+  filter: { systems_applicable: 'gt:0' },
 };
 
 export const systemsListDefaultFilters = {

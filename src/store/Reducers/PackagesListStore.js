@@ -1,8 +1,11 @@
-import { storeListDefaults, packagesListDefaultFilters } from '../../Utilities/constants';
+import { storeListDefaults } from '../../Utilities/constants';
 import * as ActionTypes from '../ActionTypes';
 import { changeFilters, fetchFulfilled, fetchPending, fetchRejected } from './HelperReducers';
 
-const initialStore = { ...storeListDefaults, queryParams: packagesListDefaultFilters };
+// Filter defaults are applied by the Packages page on fresh visits (empty URL) only.
+// Seeding them here would re-apply them on reload after the user cleared the filter,
+// because URL params merge over the initial state.
+const initialStore = { ...storeListDefaults, queryParams: { filter: {} } };
 
 export const PackagesListStore = (state = initialStore, action) => {
   let newState = { ...state };

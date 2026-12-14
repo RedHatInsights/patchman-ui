@@ -115,8 +115,8 @@ describe('Custom hooks tests', () => {
 
   it.each`
     filter                  | apply        | selected                                         | finalResult
-    ${{ advisory_type: 2 }} | ${jest.fn()} | ${[{ id: 'advisory_type', chips: [{ id: 1 }] }]} | ${{ filter: { advisory_type: undefined, systems_applicable: ['gt:0'] } }}
-    ${{ search: 'asd' }}    | ${jest.fn()} | ${[{ id: 'search' }]}                            | ${{ filter: { systems_applicable: ['gt:0'] }, search: '' }}
+    ${{ advisory_type: 2 }} | ${jest.fn()} | ${[{ id: 'advisory_type', chips: [{ id: 1 }] }]} | ${{ filter: { advisory_type: undefined, systems_applicable: 'gt:0' } }}
+    ${{ search: 'asd' }}    | ${jest.fn()} | ${[{ id: 'search' }]}                            | ${{ filter: { systems_applicable: 'gt:0' }, search: '' }}
   `(
     'useRemoveFilter: should reset to default filters for $filter while ',
     ({ filter, apply, finalResult, selected }) => {
@@ -128,16 +128,16 @@ describe('Custom hooks tests', () => {
     },
   );
 
-  it('useRemoveFilter: should restore category defaults when removing a deviated default filter', () => {
+  it('useRemoveFilter: should clear a single-select filter when its chip is removed', () => {
     const apply = jest.fn();
     const { result } = renderHook(() =>
-      useRemoveFilter({ systems_applicable: ['eq:0'] }, apply, packagesListDefaultFilters),
+      useRemoveFilter({ systems_applicable: 'eq:0' }, apply, packagesListDefaultFilters),
     );
 
     result.current[0]({}, [{ id: 'systems_applicable', chips: [{ id: 'eq:0' }] }]);
 
     expect(apply).toHaveBeenCalledWith({
-      filter: { systems_applicable: ['gt:0'] },
+      filter: { systems_applicable: undefined },
     });
   });
 
