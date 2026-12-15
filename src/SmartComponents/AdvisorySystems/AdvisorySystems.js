@@ -8,7 +8,6 @@ import {
   clearInventoryReducer,
 } from '../../store/Actions/Actions';
 import { decodeQueryparams } from '../../Utilities/Helpers';
-import { osParamParser } from '../../Utilities/SystemsHelpers';
 import RemediationWizard from '../Remediation/RemediationWizard';
 import { useSearchParams } from 'react-router-dom';
 import { useActivateRemediationModal } from '../Systems/SystemsListAssets';
@@ -21,7 +20,7 @@ const AdvisorySystems = ({ advisoryName }) => {
   const [isRemediationOpen, setRemediationOpen] = useState(false);
   const [remediationIssues, setRemediationIssues] = useState([]);
 
-  const decodedParams = decodeQueryparams('?' + searchParams.toString(), { os: osParamParser });
+  const decodedParams = decodeQueryparams('?' + searchParams.toString());
   const status = useSelector(({ entities }) => entities?.status || {});
   const metadata = useSelector(({ AdvisorySystemsStore }) => AdvisorySystemsStore?.metadata || {});
 
@@ -48,14 +47,13 @@ const AdvisorySystems = ({ advisoryName }) => {
 
   return (
     <>
-      {(isRemediationOpen && (
+      {isRemediationOpen && (
         <RemediationWizard
           data={remediationIssues}
           isRemediationOpen
           setRemediationOpen={setRemediationOpen}
         />
-      )) ||
-        null}
+      )}
       <AdvisorySystemsTable
         setSearchParams={setSearchParams}
         activateRemediationModal={activateRemediationModal}

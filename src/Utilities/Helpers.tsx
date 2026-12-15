@@ -719,7 +719,7 @@ export const buildOsFilter = (osFilter: OSFilter__InventoryTable = {}): OSFilter
     (acc, [, osGroupValues]) => [
       ...acc,
       ...Object.entries(osGroupValues)
-        .filter(([, value]) => value === true)
+        .filter(([key, value]) => value === true && key.split('-').length >= 3) // skip RHEL-X group label that would map to " X"
         .map(([key]) => {
           const keyParts = key.split('-');
           return keyParts.slice(0, keyParts.length - 2) + ' ' + keyParts[keyParts.length - 1];

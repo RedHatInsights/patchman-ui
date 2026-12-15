@@ -31,7 +31,7 @@ import AsyncRemediationButton from '../Remediation/AsyncRemediationButton';
 import {
   buildFilterConfig,
   mergeInventoryColumns,
-  osFilterReduction,
+  reduceOsFilterToInventoryFormat,
   workloadToSystemInventory,
 } from '../../Utilities/SystemsHelpers';
 import { combineReducers } from 'redux';
@@ -84,14 +84,10 @@ const SystemsTable = ({
     ...systemProfile,
     ...workloadToSystemInventory(workloadFilter || []),
   };
-  const osFilter = operatingSystemFilter && [
-    {
-      osFilter: operatingSystemFilter.reduce(osFilterReduction, {}),
-    },
-  ];
+  const osFilter = reduceOsFilterToInventoryFormat(operatingSystemFilter);
   const [inventorySnapshot, setInventorySnapshot] = useState(() =>
     buildInventorySnapshot(
-      operatingSystemFilter ? { osFilter: osFilter?.[0]?.osFilter || {} } : {},
+      operatingSystemFilter ? { osFilter: osFilter[0]?.osFilter || {} } : {},
       selectedTags,
       mergedSystemProfile,
     ),
@@ -203,10 +199,7 @@ const SystemsTable = ({
         // Only pass filters when set. An empty filters: [] overwrites Inventory
         // activeFilters and drops an in-progress name search on refresh.
         ...((search || operatingSystemFilter) && {
-          filters: [
-            ...(search ? [{ value: 'hostname_or_id', filter: search }] : []),
-            ...(operatingSystemFilter ? osFilter : []),
-          ],
+          filters: [...(search ? [{ value: 'hostname_or_id', filter: search }] : []), ...osFilter],
         }),
         patchParams: {
           search,

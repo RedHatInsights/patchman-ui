@@ -35,7 +35,10 @@ import {
 import { intl } from '../../Utilities/IntlProvider';
 import { ADVISORY_SYSTEMS_COLUMNS, systemsRowActions } from '../Systems/SystemsListAssets';
 import AsyncRemediationButton from '../Remediation/AsyncRemediationButton';
-import { mergeInventoryColumns } from '../../Utilities/SystemsHelpers';
+import {
+  mergeInventoryColumns,
+  reduceOsFilterToInventoryFormat,
+} from '../../Utilities/SystemsHelpers';
 import advisoryStatusFilter from '../../PresentationalComponents/Filters/AdvisoryStatusFilter';
 
 const AdvisorySystemsTable = ({
@@ -56,9 +59,10 @@ const AdvisorySystemsTable = ({
   const selectedRows = useSelector(({ entities }) => entities?.selectedRows || []);
 
   const { systemProfile, selectedTags, filter, search, page, perPage, sort } = queryParams;
+  const { os: operatingSystemFilter, ...apiFilter } = filter || {};
 
   const [deleteFilters, deleteFilterGroup] = useRemoveFilter(
-    filter,
+    apiFilter,
     apply,
     pageDefaultFilters.advisorySystems,
   );
@@ -68,7 +72,7 @@ const AdvisorySystemsTable = ({
   };
 
   const activeFiltersConfig = buildActiveFilterConfig(
-    filter,
+    apiFilter,
     undefined,
     deleteFilters,
     deleteFilterGroup,
@@ -137,12 +141,15 @@ const AdvisorySystemsTable = ({
       showTags
       customFilters={{
         // Avoid filters: [] — it wipes Inventory activeFilters and drops name search.
-        ...(search && {
-          filters: [{ value: 'hostname_or_id', filter: search }],
+        ...((search || operatingSystemFilter) && {
+          filters: [
+            ...(search ? [{ value: 'hostname_or_id', filter: search }] : []),
+            ...reduceOsFilterToInventoryFormat(operatingSystemFilter),
+          ],
         }),
         patchParams: {
           search,
-          filter,
+          filter: apiFilter,
           systemProfile,
           selectedTags,
         },

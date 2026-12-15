@@ -123,5 +123,7 @@ export const osFilterReduction = (
   };
 };
 
-export const osParamParser = (paramValue: string): OSFilter__InventoryTable =>
-  paramValue.replace('in:', '').split(',').reduce(osFilterReduction, {});
+export const reduceOsFilterToInventoryFormat = (
+  operatingSystemFilter: string[] | undefined,
+): Array<{ osFilter: OSFilter__InventoryTable }> =>
+  operatingSystemFilter ? [{ osFilter: operatingSystemFilter.reduce(osFilterReduction, {}) }] : [];
