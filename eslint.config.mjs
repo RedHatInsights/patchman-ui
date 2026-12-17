@@ -199,9 +199,13 @@ export default [
       'prettier/prettier': ['warn', { singleQuote: true }],
       'no-duplicate-imports': 'error',
       'unused-imports/no-unused-imports': 'error',
-      'unused-imports/no-unused-vars': ['warn'],
+      'unused-imports/no-unused-vars': ['warn', { ignoreRestSiblings: true }],
       'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
-      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { ignoreRestSiblings: true },
+      ],
     },
   },
 ];

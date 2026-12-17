@@ -35,7 +35,10 @@ import {
   remediationProviderWithPairs,
   removeUndefinedObjectKeys,
 } from '../../Utilities/Helpers';
-import { mergeInventoryColumns, osParamParser } from '../../Utilities/SystemsHelpers';
+import {
+  mergeInventoryColumns,
+  reduceOsFilterToInventoryFormat,
+} from '../../Utilities/SystemsHelpers';
 import {
   useBulkSelectConfig,
   useGetEntities,
@@ -55,7 +58,7 @@ const PackageSystems = ({ packageName }) => {
   const [packageVersions, setPackageVersions] = useState([]);
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const decodedParams = decodeQueryparams('?' + searchParams.toString(), { os: osParamParser });
+  const decodedParams = decodeQueryparams('?' + searchParams.toString());
   const systems = useSelector(({ entities }) => entities?.rows || [], shallowEqual);
   const status = useSelector(({ entities }) => entities?.status || {});
   const totalItems = useSelector(({ entities }) => entities?.total || 0);
@@ -65,6 +68,7 @@ const PackageSystems = ({ packageName }) => {
   );
 
   const { systemProfile, selectedTags, filter, search, sort, page, perPage } = queryParams;
+  const { os: operatingSystemFilter, ...apiFilter } = filter || {};
 
   const apply = useCallback((params) => {
     dispatch(changePackageSystemsParams(params));
@@ -84,26 +88,26 @@ const PackageSystems = ({ packageName }) => {
   );
 
   const [deleteFilters, deleteFilterGroup] = useRemoveFilter(
-    filter,
+    apiFilter,
     apply,
     pageDefaultFilters.packageSystems,
   );
 
   const filterConfig = {
-    items: [statusFilter(apply, filter), versionFilter(apply, filter, packageVersions)],
+    items: [statusFilter(apply, apiFilter), versionFilter(apply, apiFilter, packageVersions)],
   };
 
   const activeFiltersConfig = useMemo(
     () =>
       buildActiveFilterConfig(
-        filter,
+        apiFilter,
         undefined,
         deleteFilters,
         deleteFilterGroup,
         intl.formatMessage(messages.labelsFiltersSystemsSearchTitle),
         pageDefaultFilters.packageSystems,
       ),
-    [deleteFilters, deleteFilterGroup, filter],
+    [deleteFilters, deleteFilterGroup, apiFilter],
   );
 
   const constructFilename = (system) => `${system.available_evra}`;
@@ -192,13 +196,15 @@ const PackageSystems = ({ packageName }) => {
       showTags
       getEntities={getEntites}
       customFilters={{
-        // Avoid filters: [] — it wipes Inventory activeFilters and drops name search.
-        ...(search && {
-          filters: [{ value: 'hostname_or_id', filter: search }],
+        ...((search || operatingSystemFilter) && {
+          filters: [
+            ...(search ? [{ value: 'hostname_or_id', filter: search }] : []),
+            ...reduceOsFilterToInventoryFormat(operatingSystemFilter),
+          ],
         }),
         patchParams: {
           search,
-          filter,
+          filter: apiFilter,
           systemProfile,
           selectedTags,
         },
