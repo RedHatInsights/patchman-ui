@@ -309,16 +309,21 @@ test('Verify filter contents', async ({ page, systems }) => {
       { exactMatch: true },
     );
     await waitForTableLoad(page);
-    await page.locator('td[data-label="Name"]').first().scrollIntoViewIfNeeded();
-    await expect(
-      page
-        .locator('td[data-label="Name"]')
-        .filter({ hasText: baseSystem.name })
-        .first(),
-    ).toBeVisible();
-    await expect(page.locator('td[data-label="Name"]').first()).toContainText(
-      baseSystem.name,
+
+    const systemRow = page.getByRole('row').filter({ hasText: baseSystem.name });
+    await systemRow.scrollIntoViewIfNeeded();
+    await expect(systemRow).toBeVisible();
+    await expect(systemRow.locator('td[data-label="Workspace"]')).toContainText(
+      workspaceGroup!,
     );
+
+    // Every visible row should match the filtered workspace
+    const workspaceCells = page.locator('td[data-label="Workspace"]');
+    const cellCount = await workspaceCells.count();
+    for (let i = 0; i < cellCount; i++) {
+      await expect(workspaceCells.nth(i)).toContainText(workspaceGroup!);
+    }
+
     await resetFilters(page);
   });
 
